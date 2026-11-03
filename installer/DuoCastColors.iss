@@ -1,6 +1,6 @@
 ; Inno Setup script for DuoCast Colors.
-; Build:  ISCC.exe installer\DuoCastColors.iss /DAppVersion=1.1.0
-; Expects the self-contained single-file build in ..\publish (see build-installer.ps1).
+; Built by ..\build.ps1 as: ISCC.exe installer\DuoCastColors.iss /DAppVersion=<version>
+; Expects the self-contained single-file build in ..\publish.
 
 #ifndef AppVersion
   #define AppVersion "1.1.0"

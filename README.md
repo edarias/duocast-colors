@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="../../releases/latest"><b>Download the installer</b></a> ·
+  <a href="../../releases/latest"><b>Download</b></a> ·
   <a href="docs/FINDINGS.md">Why NGENUITY leaks</a> ·
   <a href="docs/PROTOCOL.md">How it talks to the mic</a>
 </p>
@@ -49,8 +49,11 @@ the leaking helper running.
 DuoCast Colors writes your effect **into the mic's memory**. After that the mic shows it by itself: after a
 replug, after a reboot, and on any PC, with no HyperX software installed or running.
 
-1. [Download](../../releases/latest) and run `DuoCastColors-Setup-<version>.exe`. It installs for your
-   user only, with no administrator rights, and includes everything it needs.
+1. [Download](../../releases/latest) one of the two files; both include everything they need:
+   - `DuoCastColors-Setup-<version>.exe` installs for your user only (no administrator rights) and adds a
+     Start menu shortcut and an uninstall entry.
+   - `DuoCastColors-<version>-portable.zip` holds a single `DuoCastColors.exe` that runs from anywhere,
+     with nothing to install.
 2. Open **DuoCast Colors**, pick an effect and colors. The mic previews them live.
 3. Click **Save to mic**, then close the window. Nothing keeps running.
 4. Turn NGENUITY off at startup: **Settings → Apps → Startup → NGENUITY → Off**.
@@ -76,12 +79,12 @@ brightness. Save favorite looks and switch between them with one click.
 
 ## Windows says "Windows protected your PC"
 
-The installer is not code-signed (signing certificates cost a yearly fee), so SmartScreen warns about it.
+The files are not code-signed (signing certificates cost a yearly fee), so SmartScreen warns about them.
 Click **More info → Run anyway**. To check that your download is the published one, compare its
 SHA-256 hash with the one listed on the release page:
 
 ```powershell
-Get-FileHash .\DuoCastColors-Setup-*.exe -Algorithm SHA256
+Get-FileHash .\DuoCastColors-* -Algorithm SHA256
 ```
 
 ## Already running a leak workaround?
@@ -94,8 +97,36 @@ that tool. [docs/FINDINGS.md](docs/FINDINGS.md) explains the root cause of both 
 
 ## For developers
 
-- .NET 10, Windows Forms, no dependencies. `dotnet build -c Release`.
-- `build-installer.ps1` builds the self-contained single-file app and the Inno Setup installer.
+You don't need to build anything to use the app: the installer on the
+[releases page](../../releases/latest) is ready to run. To build from source:
+
+The only prerequisite is the [.NET 10 SDK](https://dotnet.microsoft.com/download)
+(`winget install Microsoft.DotNet.SDK.10`).
+
+**Build and run**
+
+```powershell
+dotnet build -c Release
+.\bin\Release\net10.0-windows\DuoCastColors.exe
+```
+
+**Build the release files**
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\build.ps1
+```
+
+This writes `dist\DuoCastColors-<version>-portable.zip`: a single self-contained `DuoCastColors.exe` with
+.NET inside, which runs from anywhere with nothing to install. If [Inno Setup 6](https://jrsoftware.org/isdl.php)
+is installed, it also builds `dist\DuoCastColors-Setup-<version>.exe`; `-Installer` makes that mandatory and
+offers to install Inno Setup for you (per user, no admin rights). Both files' SHA-256 are printed at the end.
+
+If you downloaded the source as a ZIP, keep the `-ExecutionPolicy Bypass` part: Windows marks scripts
+from the internet as blocked.
+
+**Notes**
+
+- .NET 10, Windows Forms, no package dependencies.
 - `DuoCastColors.exe --apply` re-writes the last saved look into the mic and exits.
 - The mic is driven through 65-byte HID feature reports on USB `03F0:098C`, interface 0.
   See [docs/PROTOCOL.md](docs/PROTOCOL.md).
