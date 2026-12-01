@@ -64,7 +64,7 @@ internal sealed class MainForm : Form
 
         // Header
         var title = new Label { Text = "DuoCast Colors", AutoSize = true, Font = Theme.Semibold(16f), ForeColor = Theme.Text, Location = new Point(Pad - 2, 16) };
-        var subtitle = DimLabel("Lighting for the HyperX DuoCast, saved in the mic");
+        var subtitle = DimLabel("Lighting for the HyperX DuoCast and QuadCast S, saved in the mic");
         subtitle.Location = new Point(Pad, 50);
         _status.SetBounds(W - Pad - 180, 22, 180, 28);
 
@@ -258,6 +258,7 @@ internal sealed class MainForm : Form
             _mic = DuoCast.TryOpen();
             if (_mic != null)
             {
+                _mic3d.LitHead = _mic.Model.LitHead;
                 try
                 {
                     int? b = _mic.ReadBrightness();
@@ -269,9 +270,10 @@ internal sealed class MainForm : Form
         }
         SetEnabled(_mic != null);
         if (_mic != null && DateTime.UtcNow < _holdStatusUntil) return; // keep "Saved ✓" visible for a moment
-        if (_mic == null) SetStatus("Mic not found", Theme.Bad, "Plug in the DuoCast; this window will find it.");
+        if (_mic == null) SetStatus("Mic not found", Theme.Bad, "Plug in a DuoCast or QuadCast S; this window will find it.");
         else if (NgenuityRunning()) SetStatus("NGENUITY is running", Theme.Warn, "NGENUITY will overwrite these colors. Close it before saving.");
-        else SetStatus("Mic ready", Theme.Ok, "Connected to the HyperX DuoCast.");
+        else if (_mic.Model.Tested) SetStatus("Mic ready", Theme.Ok, $"Connected to the {_mic.Model.Name}.");
+        else SetStatus("Mic ready (saving untested)", Theme.Warn, $"Connected to the {_mic.Model.Name}. Live colors should work; nobody has confirmed yet that this model keeps a saved look.");
     }
 
     private static bool NgenuityRunning()
@@ -287,7 +289,7 @@ internal sealed class MainForm : Form
         _mic?.Dispose();
         _mic = null;
         SetEnabled(false);
-        SetStatus("Mic disconnected", Theme.Bad, "Plug the DuoCast in again.");
+        SetStatus("Mic disconnected", Theme.Bad, "Plug the mic in again.");
     }
 
     // ---------- actions ----------
@@ -305,7 +307,10 @@ internal sealed class MainForm : Form
             _state.Current = look;
             SettingsStore.Save(_state);
             _micBrightnessAtOpen = look.Brightness;
-            SetStatus("Saved in the mic ✓", Theme.Ok, "The mic keeps this look on its own, on any PC. You can close this window.");
+            if (mic.Model.Tested)
+                SetStatus("Saved in the mic ✓", Theme.Ok, "The mic keeps this look on its own, on any PC. You can close this window.");
+            else
+                SetStatus("Sent. Replug the mic to check", Theme.Warn, $"Saving is untested on the {mic.Model.Name}: unplug it and plug it back in to check that the look stayed.");
             _holdStatusUntil = DateTime.UtcNow.AddSeconds(8);
         }
     }

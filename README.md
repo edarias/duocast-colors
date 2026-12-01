@@ -75,7 +75,15 @@ brightness. Save favorite looks and switch between them with one click.
   Mute is the button on the mic.
 - Noise cancellation in NGENUITY comes from a separate Realtek driver. This app does not touch it.
   Teams, Discord, Zoom and Windows' own Voice Clarity have their own noise suppression.
-- Only the DuoCast. Other HyperX devices use different commands.
+- Only the DuoCast and, experimentally, the QuadCast S. Other HyperX devices use different commands.
+
+### QuadCast S (experimental)
+
+The app also detects the HyperX QuadCast S, which has the same two light zones and takes the same live
+colors as the DuoCast. **Saving into a QuadCast S is untested**: nobody has confirmed yet that it keeps the
+look after a replug. If you have one, set a look, click **Save to mic**, unplug the mic and plug it back
+in, and [open an issue](../../issues) to say whether the look stayed. The QuadCast 2 S uses a different
+protocol and is not supported.
 
 ## Windows says "Windows protected your PC"
 
@@ -129,7 +137,7 @@ from the internet as blocked.
 - .NET 10, Windows Forms, no package dependencies.
 - `DuoCastColors.exe --apply` re-writes the last saved look into the mic and exits.
 - The mic is driven through 65-byte HID feature reports on USB `03F0:098C`, interface 0.
-  See [docs/PROTOCOL.md](docs/PROTOCOL.md).
+  See [docs/PROTOCOL.md](docs/PROTOCOL.md), which also lists the QuadCast S IDs.
 - Settings and favorites: `%LOCALAPPDATA%\DuoCastColors\settings.json`.
 
 The protocol was learned by observing how NGENUITY talks to the mic, for interoperability. This repository

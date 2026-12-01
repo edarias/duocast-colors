@@ -2,14 +2,34 @@ using Microsoft.Win32.SafeHandles;
 
 namespace DuoCastColors;
 
+/// <summary>A mic model this app can drive, identified by the USB ID of its lighting controller.</summary>
+/// <param name="Name">Name shown to the user.</param>
+/// <param name="UsbId">"vid_xxxx&amp;pid_yyyy", as it appears in the HID device path.</param>
+/// <param name="Tested">False if nobody has confirmed that saving works on this model.</param>
+/// <param name="LitHead">True if zone 1 lights the head and zone 2 the ring; false if both are halves of the ring.</param>
+internal sealed record MicModel(string Name, string UsbId, bool Tested, bool LitHead);
+
 /// <summary>
-/// The DuoCast's lighting controller (USB 03F0:098C, interface 0). All commands are 65-byte feature
-/// reports: byte 0 is the report ID (0), byte 1 is 0x04 and byte 2 the command. The mic answers a command
-/// by echoing it in the next feature report, with byte 4 = 1 on success.
+/// The lighting controller of a HyperX DuoCast (USB 03F0:098C, interface 0) or QuadCast S. All commands are
+/// 65-byte feature reports: byte 0 is the report ID (0), byte 1 is 0x04 and byte 2 the command. The mic
+/// answers a command by echoing it in the next feature report, with byte 4 = 1 on success.
 /// </summary>
 internal sealed class DuoCast : IDisposable
 {
-    private const string LightingInterface = "vid_03f0&pid_098c&mi_00";
+    /// <summary>
+    /// The QuadCast S has the same two light zones and takes the same live frames as the DuoCast (its USB IDs
+    /// and that fact come from the QuadcastRGB project). Storing an effect in it is untested.
+    /// </summary>
+    private static readonly MicModel[] Models =
+    [
+        new("HyperX DuoCast", "vid_03f0&pid_098c", Tested: true, LitHead: false),
+        new("HyperX QuadCast S", "vid_0951&pid_171f", Tested: false, LitHead: true),
+        new("HyperX QuadCast S", "vid_03f0&pid_0f8b", Tested: false, LitHead: true),
+        new("HyperX QuadCast S", "vid_03f0&pid_028c", Tested: false, LitHead: true),
+        new("HyperX QuadCast S", "vid_03f0&pid_048c", Tested: false, LitHead: true),
+        new("HyperX QuadCast S", "vid_03f0&pid_068c", Tested: false, LitHead: true),
+    ];
+
     private const int ReportLength = 65;
 
     public const int LedCount = 2;
@@ -22,16 +42,32 @@ internal sealed class DuoCast : IDisposable
     private readonly SafeFileHandle _handle;
     private readonly object _lock = new();
 
-    private DuoCast(SafeFileHandle handle) => _handle = handle;
+    /// <summary>The model that was found.</summary>
+    public MicModel Model { get; }
 
-    public static bool IsPresent() => Hid.FindPaths(LightingInterface).Count > 0;
+    private DuoCast(SafeFileHandle handle, MicModel model) { _handle = handle; Model = model; }
 
-    /// <summary>Opens the mic's lighting controller, or returns null if the mic is not plugged in.</summary>
+    /// <summary>The first supported mic that is plugged in, with the path of its lighting interface.</summary>
+    private static (MicModel Model, string Path)? Find()
+    {
+        foreach (var model in Models)
+        {
+            // Interface 0 carries the lighting commands. A device with a single interface has no "&mi_" part.
+            var paths = Hid.FindPaths(model.UsbId);
+            string? path = paths.FirstOrDefault(p => p.Contains(model.UsbId + "&mi_00", StringComparison.OrdinalIgnoreCase))
+                        ?? paths.FirstOrDefault(p => !p.Contains("&mi_", StringComparison.OrdinalIgnoreCase));
+            if (path != null) return (model, path);
+        }
+        return null;
+    }
+
+    public static bool IsPresent() => Find() != null;
+
+    /// <summary>Opens the mic's lighting controller, or returns null if no supported mic is plugged in.</summary>
     public static DuoCast? TryOpen()
     {
-        string? path = Hid.FindPaths(LightingInterface).FirstOrDefault();
-        if (path == null) return null;
-        try { return new DuoCast(Hid.Open(path)); }
+        if (Find() is not var (model, path)) return null;
+        try { return new DuoCast(Hid.Open(path), model); }
         catch (IOException) { return null; }
     }
 

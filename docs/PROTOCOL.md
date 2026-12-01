@@ -47,6 +47,18 @@ An effect is a list of frames at 25 fps (40 ms each), at most 720 frames (28.8 s
 
 The stored effect plays by itself on power-up, with no software, until replaced.
 
+## QuadCast S (untested)
+
+DuoCast Colors also opens the lighting controller of the QuadCast S, on interface 0 of any of these USB IDs:
+`0951:171F`, `03F0:0F8B`, `03F0:028C`, `03F0:048C`, `03F0:068C`.
+
+The IDs come from the [QuadcastRGB](https://github.com/Ors1mer/QuadcastRGB) project, which drives the
+QuadCast S and the DuoCast with the same live frames: `04 F2` with `[9]=1`, then `81 R G B` for the upper
+zone and `81 R G B` for the lower zone. Everything else on this page (brightness, storing an effect,
+factory reset) has only been tested on a DuoCast and is assumed, not confirmed, to work on a QuadCast S.
+
+The QuadCast 2 S (`03F0:02B5`) uses a different protocol and is not supported.
+
 ## Audio device: output reports (reference)
 
 Not used by DuoCast Colors. 65-byte output reports with `buf[0] = 0x66`, `buf[1]` = command, `buf[2]` = value.
